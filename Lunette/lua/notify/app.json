@@ -1,0 +1,8 @@
+{
+  "id": "notify",
+  "name": "Notifications",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Your iPhone's notifications",
+  "needs": ["notify"]
+}

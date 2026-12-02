@@ -1,0 +1,8 @@
+{
+  "id": "snakelua",
+  "name": "Snake",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Snake, written in Lua",
+  "needs": []
+}

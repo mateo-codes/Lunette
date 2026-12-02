@@ -1,0 +1,11 @@
+{
+  "id": "music",
+  "name": "Music",
+  "class": "MusicApp",
+  "header": "AppMusic.h",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Media remote over BLE HID, with now-playing from AMS",
+  "needs": ["bt", "ams"],
+  "hidden": false
+}

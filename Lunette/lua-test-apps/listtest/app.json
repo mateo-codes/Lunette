@@ -1,0 +1,9 @@
+{
+  "id": "listtest",
+  "name": "List Test",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Harness for ui.list paging and row hits",
+  "needs": [],
+  "test": true
+}

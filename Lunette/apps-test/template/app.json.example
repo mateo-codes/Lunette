@@ -1,0 +1,11 @@
+{
+  "id": "template",
+  "name": "Template",
+  "class": "TemplateApp",
+  "header": "AppTemplate.h",
+  "version": "1.0.0",
+  "author": "your-name",
+  "description": "One line describing what the app does",
+  "needs": ["clock", "battery"],
+  "hidden": false
+}

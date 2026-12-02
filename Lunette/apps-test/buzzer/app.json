@@ -1,0 +1,11 @@
+{
+  "id": "buzzer",
+  "name": "Buzzer",
+  "class": "BuzzerTestApp",
+  "header": "AppBuzzerTest.h",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Buzzer check: beep, frequency sweep, alarm pattern, volume",
+  "needs": ["buzzer"],
+  "hidden": false
+}

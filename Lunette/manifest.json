@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "url": "https://raw.githubusercontent.com/mateo-codes/Lunette/main/releases/v1.0.0/Lunette.ino.bin",
+  "size": 1904416,
+  "md5": "b5a8c0afd2ee6a5e150fe3179abf983a",
+  "sha256": "0b957928e310469f0910c866a14889a07f41138266dcbb1f296581e590ad15c6",
+  "sig": "3046022100d4d227121c7ee1ea9b7223076d27076dabb769d67c6913a641bb26a807241117022100a62e3256b2fb5b9fc67e1362f74cdb79778cf52d54793f501c67ef0efb37b2ff",
+  "notes": "Lunette 1.0.0"
+}

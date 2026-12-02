@@ -1,0 +1,11 @@
+{
+  "id": "run",
+  "name": "Run",
+  "class": "RunApp",
+  "header": "AppRun.h",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Run tracker: steps, cadence, distance and pace",
+  "needs": ["steps", "settings"],
+  "hidden": false
+}

@@ -1,0 +1,8 @@
+{
+  "id": "imu",
+  "name": "IMU",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Live accelerometer, gyro and step readout",
+  "needs": ["imu", "steps"]
+}

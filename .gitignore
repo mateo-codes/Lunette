@@ -1,0 +1,40 @@
+# Arduino build output. ~40MB of .elf and .map, regenerated on every build.
+# The exported Lunette.ino.bin is a release artifact, published to the OTA
+# repo rather than committed here — and CI uploads its own.
+Lunette/build/
+
+# Vendored Lua 5.4, reproduced by tools/vendor_lua.sh and re-fetched by CI.
+# Third-party source with its own upstream; no reason to carry a copy.
+Lunette/src/lua/
+
+# Personal docs and for features and implementation plans
+Lunette/doc-plans/
+
+# Release signing keys — see docs/security.md.
+#
+# The PRIVATE half must never be committed: anything holding it can sign
+# firmware that every watch carrying the matching public key will install
+# without question. It lives outside the repo entirely (~/.lunette/ by
+# default); these patterns are the safety net for the day it gets copied
+# somewhere convenient "just for a second".
+#
+# Unprefixed and therefore matched at ANY depth, unlike the build paths above.
+# That is deliberate — a stray key is a problem wherever it lands, and the
+# whole point is to catch the case nobody planned.
+#
+# Signing.h, the PUBLIC half, IS committed. That is what it is for.
+*.pem
+*.key
+signing-key*
+.lunette/
+
+# The editor bundle's npm install and esbuild output. tools/build_editor.sh
+# recreates both; what is committed is the result, EditorBundle.h.
+Lunette/tools/editor/node_modules/
+Lunette/tools/editor/dist/
+
+# Python bytecode from tools/.
+__pycache__/
+*.pyc
+
+.DS_Store

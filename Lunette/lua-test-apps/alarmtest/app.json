@@ -1,0 +1,9 @@
+{
+  "id": "alarmtest",
+  "name": "Alarm Test",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "sys.alarm harness",
+  "needs": ["alarm", "clock"],
+  "test": true
+}

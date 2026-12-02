@@ -1,0 +1,9 @@
+{
+  "id": "touchtest",
+  "name": "Touch Test",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Lua port of apps/touch, for comparing against it",
+  "needs": [],
+  "test": true
+}

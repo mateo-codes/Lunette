@@ -1,0 +1,9 @@
+{
+  "id": "stepstest",
+  "name": "Steps Test",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "sys.steps() while the app is open",
+  "needs": ["steps"],
+  "test": true
+}

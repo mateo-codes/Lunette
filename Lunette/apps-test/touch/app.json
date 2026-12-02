@@ -1,0 +1,11 @@
+{
+  "id": "touch",
+  "name": "Touch",
+  "class": "TouchTestApp",
+  "header": "AppTouchTest.h",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Live touch coordinates and gesture readout, for tuning Input.h",
+  "needs": [],
+  "hidden": false
+}

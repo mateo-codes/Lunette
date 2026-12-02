@@ -1,0 +1,765 @@
+{
+ "callbacks": {
+  "on_enter": {
+   "info": "every time the app is opened",
+   "sig": "on_enter()"
+  },
+  "on_event": {
+   "info": "on a gesture",
+   "sig": "on_event(kind, x, y)"
+  },
+  "on_exit": {
+   "info": "when the app is left",
+   "sig": "on_exit()"
+  },
+  "render": {
+   "info": "when the screen needs repainting",
+   "sig": "render()"
+  },
+  "update": {
+   "info": "once per loop, now is ms since boot",
+   "sig": "update(now)"
+  }
+ },
+ "globals": {
+  "assert": {
+   "kind": "function",
+   "std": true
+  },
+  "dirty": {
+   "info": "request a repaint",
+   "kind": "function",
+   "sig": "dirty()"
+  },
+  "error": {
+   "kind": "function",
+   "std": true
+  },
+  "getmetatable": {
+   "kind": "function",
+   "std": true
+  },
+  "gfx": {
+   "kind": "table"
+  },
+  "ipairs": {
+   "kind": "function",
+   "std": true
+  },
+  "math": {
+   "kind": "table",
+   "std": true
+  },
+  "next": {
+   "kind": "function",
+   "std": true
+  },
+  "pairs": {
+   "kind": "function",
+   "std": true
+  },
+  "pcall": {
+   "kind": "function",
+   "std": true
+  },
+  "print": {
+   "info": "write to the serial log and the dev server console",
+   "kind": "function",
+   "sig": "print(...)"
+  },
+  "quit": {
+   "info": "leave the app (takes effect after the current callback returns)",
+   "kind": "function",
+   "sig": "quit()"
+  },
+  "rawequal": {
+   "kind": "function",
+   "std": true
+  },
+  "rawget": {
+   "kind": "function",
+   "std": true
+  },
+  "rawlen": {
+   "kind": "function",
+   "std": true
+  },
+  "rawset": {
+   "kind": "function",
+   "std": true
+  },
+  "screen": {
+   "kind": "table"
+  },
+  "select": {
+   "kind": "function",
+   "std": true
+  },
+  "setmetatable": {
+   "kind": "function",
+   "std": true
+  },
+  "sound": {
+   "kind": "table",
+   "needs": "sound"
+  },
+  "sprite": {
+   "kind": "table"
+  },
+  "store": {
+   "info": "a full game — timed loop, swipes, pause, high score",
+   "kind": "table"
+  },
+  "string": {
+   "kind": "table",
+   "std": true
+  },
+  "sys": {
+   "kind": "table"
+  },
+  "table": {
+   "kind": "table",
+   "std": true
+  },
+  "theme": {
+   "kind": "table"
+  },
+  "tonumber": {
+   "kind": "function",
+   "std": true
+  },
+  "tostring": {
+   "kind": "function",
+   "std": true
+  },
+  "type": {
+   "kind": "function",
+   "std": true
+  },
+  "ui": {
+   "kind": "table"
+  },
+  "xpcall": {
+   "kind": "function",
+   "std": true
+  }
+ },
+ "members": {
+  "gfx": {
+   "circle": {
+    "kind": "function",
+    "sig": "gfx.circle(x, y, r, color?, filled?)"
+   },
+   "clear": {
+    "info": "fill the screen",
+    "kind": "function",
+    "sig": "gfx.clear(color?)"
+   },
+   "fill_rect": {
+    "kind": "function",
+    "sig": "gfx.fill_rect(x, y, w, h, color?)"
+   },
+   "fill_round_rect": {
+    "kind": "function",
+    "sig": "gfx.fill_round_rect(x, y, w, h, radius?, color?)"
+   },
+   "fill_triangle": {
+    "info": "filled triangle",
+    "kind": "function",
+    "sig": "gfx.fill_triangle(x0, y0, x1, y1, x2, y2, color?)"
+   },
+   "line": {
+    "kind": "function",
+    "sig": "gfx.line(x0, y0, x1, y1, color?)"
+   },
+   "rect": {
+    "info": "outline",
+    "kind": "function",
+    "sig": "gfx.rect(x, y, w, h, color?)"
+   },
+   "sprite": {
+    "info": "blit raw RGB565 bytes; transparent false = opaque, omitted = chroma-key 0xF81F, a number = custom key",
+    "kind": "function",
+    "sig": "gfx.sprite(data, x, y, w, h, transparent?)"
+   },
+   "text": {
+    "info": "text at position (x,y)",
+    "kind": "function",
+    "sig": "gfx.text('text', x, y, size?, color?)"
+   }
+  },
+  "math": {
+   "abs": {
+    "kind": "function",
+    "std": true
+   },
+   "acos": {
+    "kind": "function",
+    "std": true
+   },
+   "asin": {
+    "kind": "function",
+    "std": true
+   },
+   "atan": {
+    "kind": "function",
+    "std": true
+   },
+   "ceil": {
+    "kind": "function",
+    "std": true
+   },
+   "cos": {
+    "kind": "function",
+    "std": true
+   },
+   "deg": {
+    "kind": "function",
+    "std": true
+   },
+   "exp": {
+    "kind": "function",
+    "std": true
+   },
+   "floor": {
+    "kind": "function",
+    "std": true
+   },
+   "fmod": {
+    "kind": "function",
+    "std": true
+   },
+   "huge": {
+    "kind": "constant",
+    "std": true
+   },
+   "log": {
+    "kind": "function",
+    "std": true
+   },
+   "max": {
+    "kind": "function",
+    "std": true
+   },
+   "maxinteger": {
+    "kind": "constant",
+    "std": true
+   },
+   "min": {
+    "kind": "function",
+    "std": true
+   },
+   "mininteger": {
+    "kind": "constant",
+    "std": true
+   },
+   "modf": {
+    "kind": "function",
+    "std": true
+   },
+   "pi": {
+    "kind": "constant",
+    "std": true
+   },
+   "rad": {
+    "kind": "function",
+    "std": true
+   },
+   "random": {
+    "kind": "function",
+    "std": true
+   },
+   "randomseed": {
+    "kind": "function",
+    "std": true
+   },
+   "sin": {
+    "kind": "function",
+    "std": true
+   },
+   "sqrt": {
+    "kind": "function",
+    "std": true
+   },
+   "tan": {
+    "kind": "function",
+    "std": true
+   },
+   "tointeger": {
+    "kind": "function",
+    "std": true
+   },
+   "type": {
+    "kind": "function",
+    "std": true
+   },
+   "ult": {
+    "kind": "function",
+    "std": true
+   }
+  },
+  "screen": {
+   "content_w": {
+    "info": "192 — screen.w - theme.PAD * 2",
+    "kind": "constant"
+   },
+   "h": {
+    "info": "240, 280",
+    "kind": "constant"
+   },
+   "w": {
+    "info": "240, 280",
+    "kind": "constant"
+   }
+  },
+  "sound": {
+   "cue": {
+    "info": "'click', 'tick', 'success', 'error', 'notify'",
+    "kind": "function",
+    "needs": "sound",
+    "sig": "sound.cue(name)"
+   },
+   "enabled": {
+    "info": "false when the user has switched app sounds off",
+    "kind": "function",
+    "needs": "sound",
+    "sig": "sound.enabled()"
+   },
+   "note": {
+    "info": "'A4' → 440, or nil",
+    "kind": "function",
+    "needs": "sound",
+    "sig": "sound.note(name)"
+   },
+   "play": {
+    "info": "a tune; true, or false if refused",
+    "kind": "function",
+    "needs": "sound",
+    "sig": "sound.play(pattern, loop?)"
+   },
+   "playing": {
+    "info": "true while your sound is playing",
+    "kind": "function",
+    "needs": "sound",
+    "sig": "sound.playing()"
+   },
+   "stop": {
+    "info": "stops your sound",
+    "kind": "function",
+    "needs": "sound",
+    "sig": "sound.stop()"
+   },
+   "tone": {
+    "info": "one tone; true, or false if refused",
+    "kind": "function",
+    "needs": "sound",
+    "sig": "sound.tone(hz, ms)"
+   }
+  },
+  "sprite": {
+   "decode": {
+    "info": "base64 → raw bytes, for use with gfx.sprite",
+    "kind": "function",
+    "sig": "sprite.decode(b64)"
+   },
+   "load": {
+    "info": "read a .spr file from your app's assets/ folder; returns data, w, h — or nil, message (see Sidecar sprite files)",
+    "kind": "function",
+    "sig": "sprite.load(name)"
+   }
+  },
+  "store": {
+   "get": {
+    "kind": "function",
+    "sig": "store.get(key, default)"
+   },
+   "set": {
+    "info": "numbers and strings",
+    "kind": "function",
+    "sig": "store.set(key, value)"
+   }
+  },
+  "string": {
+   "byte": {
+    "kind": "function",
+    "std": true
+   },
+   "char": {
+    "kind": "function",
+    "std": true
+   },
+   "find": {
+    "kind": "function",
+    "std": true
+   },
+   "format": {
+    "kind": "function",
+    "std": true
+   },
+   "gmatch": {
+    "kind": "function",
+    "std": true
+   },
+   "gsub": {
+    "kind": "function",
+    "std": true
+   },
+   "len": {
+    "kind": "function",
+    "std": true
+   },
+   "lower": {
+    "kind": "function",
+    "std": true
+   },
+   "match": {
+    "kind": "function",
+    "std": true
+   },
+   "pack": {
+    "kind": "function",
+    "std": true
+   },
+   "packsize": {
+    "kind": "function",
+    "std": true
+   },
+   "rep": {
+    "kind": "function",
+    "std": true
+   },
+   "reverse": {
+    "kind": "function",
+    "std": true
+   },
+   "sub": {
+    "kind": "function",
+    "std": true
+   },
+   "unpack": {
+    "kind": "function",
+    "std": true
+   },
+   "upper": {
+    "kind": "function",
+    "std": true
+   }
+  },
+  "sys": {
+   "alarm": {
+    "kind": "table",
+    "needs": "alarm"
+   },
+   "battery": {
+    "info": "{percent, volts}",
+    "kind": "function",
+    "needs": "battery",
+    "sig": "sys.battery()"
+   },
+   "imu": {
+    "info": "{ax, ay, az, gx, gy, gz} — g and deg/s",
+    "kind": "function",
+    "needs": "imu",
+    "sig": "sys.imu()"
+   },
+   "media": {
+    "kind": "table",
+    "needs": "media"
+   },
+   "notify": {
+    "kind": "table",
+    "needs": "notify"
+   },
+   "steps": {
+    "info": "{steps, cadence, doubling} — steps since your app opened, steps/min",
+    "kind": "function",
+    "needs": "steps",
+    "sig": "sys.steps()"
+   },
+   "time": {
+    "info": "{year, month, day, hour, minute, second, weekday, month_name, day_name, valid}",
+    "kind": "function",
+    "needs": "clock",
+    "sig": "sys.time()"
+   },
+   "uptime": {
+    "info": "ms since boot",
+    "kind": "function",
+    "sig": "sys.uptime()"
+   },
+   "wifi": {
+    "info": "{connected, ssid, rssi}",
+    "kind": "function",
+    "needs": "net",
+    "sig": "sys.wifi()"
+   }
+  },
+  "sys.alarm": {
+   "after": {
+    "info": "one-shot timer; id, or nil, reason",
+    "kind": "function",
+    "needs": "alarm",
+    "sig": "sys.alarm.after(seconds, label?)"
+   },
+   "at": {
+    "info": "one-shot at a unix-local time; id, or nil, reason",
+    "kind": "function",
+    "needs": "alarm",
+    "sig": "sys.alarm.at(time, label?)"
+   },
+   "cancel": {
+    "info": "true, or nil, reason",
+    "kind": "function",
+    "needs": "alarm",
+    "sig": "sys.alarm.cancel(id)"
+   },
+   "cancel_all": {
+    "info": "how many were removed",
+    "kind": "function",
+    "needs": "alarm",
+    "sig": "sys.alarm.cancel_all()"
+   },
+   "enable": {
+    "info": "true, or nil, reason",
+    "kind": "function",
+    "needs": "alarm",
+    "sig": "sys.alarm.enable(id, on?)"
+   },
+   "events": {
+    "info": "{ {id, result, at}, ... } — reading clears them",
+    "kind": "function",
+    "needs": "alarm",
+    "sig": "sys.alarm.events()"
+   },
+   "list": {
+    "info": "{ {id, hour, minute, days, label, enabled, snoozed, next}, ... }",
+    "kind": "function",
+    "needs": "alarm",
+    "sig": "sys.alarm.list()"
+   },
+   "set": {
+    "info": "alarm id, or nil, reason",
+    "kind": "function",
+    "needs": "alarm",
+    "sig": "sys.alarm.set{hour, minute, days?, label?, snooze?}"
+   }
+  },
+  "sys.media": {
+   "send": {
+    "info": "true, or nil, why",
+    "kind": "function",
+    "needs": "media",
+    "sig": "sys.media.send(action)"
+   },
+   "state": {
+    "info": "a table, always (see below)",
+    "kind": "function",
+    "needs": "media",
+    "sig": "sys.media.state()"
+   }
+  },
+  "sys.notify": {
+   "action": {
+    "info": "true if the phone was asked; which is 'positive' or 'negative'",
+    "kind": "function",
+    "needs": "notify",
+    "sig": "sys.notify.action(id, which)"
+   },
+   "available": {
+    "info": "true while the iPhone's notification service is connected",
+    "kind": "function",
+    "needs": "notify",
+    "sig": "sys.notify.available()"
+   },
+   "count": {
+    "info": "total, unread",
+    "kind": "function",
+    "needs": "notify",
+    "sig": "sys.notify.count()"
+   },
+   "focus": {
+    "info": "the id a tapped banner asked to open, or nil - reading clears it",
+    "kind": "function",
+    "needs": "notify",
+    "sig": "sys.notify.focus()"
+   },
+   "generation": {
+    "info": "a number that changes whenever anything in the store does",
+    "kind": "function",
+    "needs": "notify",
+    "sig": "sys.notify.generation()"
+   },
+   "get": {
+    "info": "the full record (see below), or nil if it is gone",
+    "kind": "function",
+    "needs": "notify",
+    "sig": "sys.notify.get(id)"
+   },
+   "list": {
+    "info": "{ {id, app, title, subtitle, date, read, category}, ... } newest first",
+    "kind": "function",
+    "needs": "notify",
+    "sig": "sys.notify.list()"
+   },
+   "markRead": {
+    "info": "true, or false if it is gone",
+    "kind": "function",
+    "needs": "notify",
+    "sig": "sys.notify.markRead(id)"
+   }
+  },
+  "table": {
+   "concat": {
+    "kind": "function",
+    "std": true
+   },
+   "insert": {
+    "kind": "function",
+    "std": true
+   },
+   "move": {
+    "kind": "function",
+    "std": true
+   },
+   "pack": {
+    "kind": "function",
+    "std": true
+   },
+   "remove": {
+    "kind": "function",
+    "std": true
+   },
+   "sort": {
+    "kind": "function",
+    "std": true
+   },
+   "unpack": {
+    "kind": "function",
+    "std": true
+   }
+  },
+  "theme": {
+   "ACCENT": {
+    "kind": "constant"
+   },
+   "BG": {
+    "kind": "constant"
+   },
+   "GOOD": {
+    "kind": "constant"
+   },
+   "PAD": {
+    "kind": "constant"
+   },
+   "SURFACE": {
+    "kind": "constant"
+   },
+   "TEXT": {
+    "kind": "constant"
+   },
+   "TEXT_DIM": {
+    "kind": "constant"
+   },
+   "WARN": {
+    "kind": "constant"
+   }
+  },
+  "ui": {
+   "button": {
+    "info": "returns a rect",
+    "kind": "function",
+    "sig": "ui.button(x, y, w, h, label, filled?, size?, id?)"
+   },
+   "card": {
+    "info": "rounded row background, returns a rect",
+    "kind": "function",
+    "sig": "ui.card(x, y, w, h, color?, id?) / ui.card(rect, color?, id?)"
+   },
+   "center_text": {
+    "info": "horizontally centred; y is the TOP edge",
+    "kind": "function",
+    "sig": "ui.center_text(s, y, size?, color?)"
+   },
+   "header": {
+    "info": "dim label, top-left",
+    "kind": "function",
+    "sig": "ui.header(title)"
+   },
+   "hint": {
+    "info": "dim line, bottom",
+    "kind": "function",
+    "sig": "ui.hint(text)"
+   },
+   "hit": {
+    "info": "point-in-rect",
+    "kind": "function",
+    "sig": "ui.hit(x, y, rect, slop?)"
+   },
+   "list": {
+    "info": "a list table, defaults filled in",
+    "kind": "function",
+    "sig": "ui.list(spec?)"
+   },
+   "page": {
+    "info": "handles paging, returns true if it did",
+    "kind": "function",
+    "sig": "ui.page(list, kind)"
+   },
+   "page_count": {
+    "info": "how many pages",
+    "kind": "function",
+    "sig": "ui.page_count(list)"
+   },
+   "pager": {
+    "info": "draws <  n/N  >",
+    "kind": "function",
+    "sig": "ui.pager(list, y?)"
+   },
+   "panel": {
+    "info": "outlined panel",
+    "kind": "function",
+    "sig": "ui.panel(x, y, w, h, fill?, outline?, radius?)"
+   },
+   "progress_bar": {
+    "info": "frac is 0–1",
+    "kind": "function",
+    "sig": "ui.progress_bar(x, y, w, h, frac, fill?, track?, outlined?)"
+   },
+   "right_text": {
+    "info": "right-aligned",
+    "kind": "function",
+    "sig": "ui.right_text(s, right_x, y, size?, color?)"
+   },
+   "row_at": {
+    "info": "index under y, or nil",
+    "kind": "function",
+    "sig": "ui.row_at(list, y)"
+   },
+   "rows": {
+    "info": "for i, rect in ...",
+    "kind": "function",
+    "sig": "ui.rows(list)"
+   },
+   "tapped": {
+    "info": "did this event land on that widget?",
+    "kind": "function",
+    "sig": "ui.tapped(id, slop?)"
+   },
+   "text_in": {
+    "info": "text inside a rect",
+    "kind": "function",
+    "sig": "ui.text_in(rect, s, size?, align?, inset?, color?)"
+   },
+   "text_width": {
+    "info": "pixels",
+    "kind": "function",
+    "sig": "ui.text_width(s, size?)"
+   },
+   "toggle": {
+    "info": "iOS-style pill",
+    "kind": "function",
+    "sig": "ui.toggle(x, y, on?, id?)"
+   }
+  }
+ }
+}

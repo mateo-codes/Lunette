@@ -1,0 +1,8 @@
+{
+  "id": "music",
+  "name": "Music",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Media remote with now playing",
+  "needs": ["media"]
+}

@@ -1,0 +1,40 @@
+{
+  "apps": [
+    {
+      "id": "batt",
+      "name": "Battery",
+      "version": "1.0.0",
+      "author": "mateo-codes",
+      "description": "Charge level and voltage",
+      "needs": ["battery"],
+      "url": "https://raw.githubusercontent.com/mateo-codes/Lunette/main/Lunette/store-apps/batt/main.lua",
+      "size": 924,
+      "sha256": "110465cad842ff0d19ac4d1632bbfd565f4f6c3a11bf09706999664ef63e0c2a",
+      "sig": "304402202758449e8c3ce306094a2c7a10a5b3fb6637432cdd20ed2d2c455684fd4a95f702203567b43da59870a0232219e09ce5ca9316fa603e7eb25eaef7c3457173aaf170"
+    },
+    {
+      "id": "bigclock",
+      "name": "Big Clock",
+      "version": "1.0.0",
+      "author": "mateo-codes",
+      "description": "Large time and date",
+      "needs": ["clock"],
+      "url": "https://raw.githubusercontent.com/mateo-codes/Lunette/main/Lunette/store-apps/bigclock/main.lua",
+      "size": 1307,
+      "sha256": "63748bbbac7f15de0019756a82429f6f7cbcca7654e8f1b2bd338ad0a709d714",
+      "sig": "3046022100fb02e1718f915c5a124da9c0d51f94b5aac486145a1e13ffc134f8365e23e2080221009274c9bfd8fb772198614edcb448975d8324e9030aa1ff81b76bb515f5e59d9a"
+    },
+    {
+      "id": "snakelua",
+      "name": "Snake",
+      "version": "1.0.0",
+      "author": "mateo-codes",
+      "description": "Snake, written in Lua",
+      "needs": [],
+      "url": "https://raw.githubusercontent.com/mateo-codes/Lunette/main/Lunette/store-apps/snakelua/main.lua",
+      "size": 10528,
+      "sha256": "7a48f68721b22e566e35d71b09c7d85f016cb3ed52f3633ee4f1c8f8ef90e225",
+      "sig": "304502200af297c0770034408f707d869093108a83860ba33e7e9456b71c4e34e40548a5022100886a51514f6d5b39b164e1f1412efc0befb042249d19daa1e592f9e80b2e9460"
+    }
+  ]
+}

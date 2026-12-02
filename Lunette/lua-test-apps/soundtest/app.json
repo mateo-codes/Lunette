@@ -1,0 +1,9 @@
+{
+  "id": "soundtest",
+  "name": "Sound Test",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "sound harness: cues, tunes, loops",
+  "needs": ["sound", "alarm"],
+  "test": true
+}

@@ -1,0 +1,9 @@
+{
+  "id": "spin",
+  "name": "Spin",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Infinite loop - should be killed",
+  "needs": [],
+  "test": true
+}

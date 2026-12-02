@@ -1,0 +1,11 @@
+{
+  "id": "imu",
+  "name": "IMU",
+  "class": "ImuTestApp",
+  "header": "AppImuTest.h",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Raw accelerometer and gyro readout from the QMI8658",
+  "needs": ["imu"],
+  "hidden": false
+}

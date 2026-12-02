@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lunette dev server</title>
+<!-- The doctype has to be the very first thing. It used to sit inside <head>,
+     which browsers ignore — so the page rendered in quirks mode. -->
+<style>
+ :root{color-scheme:dark;--bg:#0f0f10;--card:#17171a;--line:#26262b;--text:#ececef;
+      --dim:#8b8b93;--accent:#2f8fff;--warn:#ffab40;--err:#ff7a45;--ok:#2fcf7f;
+      --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+      --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+ *{box-sizing:border-box}
+ /* Author display rules (grid, flex) beat the hidden attribute's UA style,
+    so without this a hidden tab panel would still show. */
+ [hidden]{display:none!important}
+ html{-webkit-text-size-adjust:100%}
+ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--sans)}
+ .wrap{max-width:1100px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right))
+       32px max(16px,env(safe-area-inset-left))}
+ h1{font-size:20px;font-weight:700;margin:0;letter-spacing:.2px}
+ header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+        flex-wrap:wrap;margin-bottom:12px}
+ .sub{color:var(--dim);font-size:13px}
+ /* 16px on every input: iOS zooms the page when a smaller one is focused,
+    and never zooms back — most of what made this feel clunky on a phone. */
+ input,button,select,textarea{font:inherit;font-size:16px;color:var(--text)}
+ input,select{background:#101013;border:1px solid var(--line);border-radius:8px;
+      padding:9px 11px;min-width:0;max-width:100%}
+ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+ button{background:#222228;border:1px solid var(--line);border-radius:8px;
+      padding:9px 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+ button:hover{border-color:var(--accent)}
+ button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+ .card+.card{margin-top:12px}
+ .card h2{font-size:13px;font-weight:600;color:var(--dim);text-transform:uppercase;
+      letter-spacing:.6px;margin:0 0 10px}
+ .hint{color:var(--dim);font-size:13px;margin:8px 0 0}
+ .mono{font-family:var(--mono)}
+ .d{color:var(--accent)}
+ .warn{color:var(--warn)} .err{color:var(--err)} .ok{color:var(--ok)}
+ #msg,#msg2,#msg3,#msg4{min-height:1.5em;margin-top:8px;font-size:14px;overflow-wrap:anywhere}
+ #msg2:empty,#msg3:empty,#msg4:empty{min-height:0;margin:0}
+
+ /* ---- sign in ---- */
+ #auth{max-width:420px;margin:12vh auto 0}
+ #auth .code{display:flex;gap:8px;margin-top:12px}
+ #tok{flex:1;font:600 24px var(--mono);letter-spacing:6px;text-align:center;padding:10px}
+
+ /* ---- tabs: pinned, and full width on a phone ---- */
+ nav{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:10px 0;margin-bottom:6px;
+     background:var(--bg)}
+ nav button{flex:1}
+ nav button.on{background:#1b2a3f;border-color:var(--accent);color:#cfe3ff}
+
+ /* ---- files: stacked on a phone, list beside the editor on a desktop ---- */
+ #p-files{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);
+      grid-template-areas:"list" "pane" "tools"}
+ #fl{grid-area:list} #tools{grid-area:tools}
+ #pane{grid-area:pane;min-width:0;scroll-margin-top:64px}   /* clear the pinned tabs */
+ #path{font:14px var(--mono);color:var(--accent);overflow-wrap:anywhere}
+ #slots{color:var(--dim);font-size:13px;margin-top:2px}
+ ul{list-style:none;margin:10px 0 0;padding:0}
+ li{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 4px 4px 12px;
+    border:1px solid var(--line);border-radius:8px;margin-bottom:6px;cursor:pointer;
+    background:#131316}
+ li:hover{border-color:var(--accent)}
+ li .nm{flex:1;min-width:0;font-family:var(--mono);font-size:14px;overflow-wrap:anywhere}
+ li .sz{color:var(--dim);font-size:12px;white-space:nowrap}
+ li .x{min-height:38px;padding:6px 10px;border-color:transparent;background:none;
+      color:var(--dim);font-size:13px}
+ li .x:hover,li .x.armed{color:var(--err);border-color:var(--err)}
+ #pane>.card{margin-top:0}
+ #empty{color:var(--dim);text-align:center;padding:40px 12px}
+ #view{margin:0;background:#101013;border:1px solid var(--line);border-radius:8px;padding:12px;
+     overflow:auto;max-height:60vh;white-space:pre-wrap;overflow-wrap:anywhere;
+     font:13px/1.45 var(--mono)}
+ #edbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+ #edname{flex:1 1 100%;font:13px var(--mono);color:var(--accent);overflow-wrap:anywhere}
+ /* Code does not wrap: a wrapped Lua line reads as two. It scrolls INSIDE
+    the box instead, so the page itself never scrolls sideways. */
+ textarea{display:block;width:100%;height:55vh;min-height:220px;background:#101013;
+     border:1px solid var(--line);border-radius:8px;padding:10px;
+     font:16px/1.45 var(--mono);white-space:pre;overflow:auto;resize:vertical;tab-size:2}
+ /* ---- open files as tabs; scroll sideways on a phone rather than wrap ---- */
+ #edtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}
+ #edtabs:empty{display:none}
+ .etab{display:flex;align-items:center;gap:6px;min-height:34px;padding:4px 6px 4px 10px;
+     font:13px var(--mono);color:var(--dim)}
+ .etab.on{background:#1b2a3f;border-color:var(--accent);color:#cfe3ff}
+ .etab .ex{padding:2px 6px;border-radius:6px;color:var(--dim)}
+ .etab .ex:hover{color:var(--err);background:#2a1a1a}
+ /* ---- line numbers: a <pre> beside the textarea, scrolled with it. Same
+    font, size, line height and top padding, or the numbers drift. ---- */
+ #edwrap{display:flex;background:#101013;border:1px solid var(--line);border-radius:8px;
+     overflow:hidden}
+ #edwrap textarea{flex:1;min-width:0;width:auto;border:0;border-radius:0}
+ #gut{flex:none;margin:0;padding:10px 8px 60px 10px;min-width:3.2em;text-align:right;
+     color:#5a5a63;border-right:1px solid var(--line);overflow:hidden;user-select:none;
+     -webkit-user-select:none;font:16px/1.45 var(--mono)}
+ #gut b{color:var(--err)}
+ /* CodeMirror, once the watch has served it (see loadEditor). Same box as the
+    textarea it replaces; its own gutter, so #edwrap is hidden. */
+ #cm{height:55vh;min-height:220px;border:1px solid var(--line);border-radius:8px;
+     overflow:hidden;font:16px/1.45 var(--mono)}
+ #cm .cm-editor.cm-focused{outline:2px solid var(--accent);outline-offset:-1px}
+ /* Anything that names a line you can jump to. */
+ .jump{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+ /* ---- console: under the editor, and there whether or not a file is open ---- */
+ #pane>#con{margin-top:12px}
+ #conbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+ #conbar h2{flex:1;margin:0}
+ #constate{font-size:12px;color:var(--warn)}
+ #log{margin:0;background:#101013;border:1px solid var(--line);border-radius:8px;padding:10px;
+     height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;
+     font:12px/1.45 var(--mono)}
+ #log .sys{color:var(--dim)}
+ .field{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+ .field input{flex:1 1 160px}
+ .field input[type=file]{flex:1 1 100%;padding:7px}
+
+ /* ---- settings ---- */
+ .row{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;
+      flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+ .row:last-child{border-bottom:0}
+ .row label{flex:1 1 120px}
+ .row .ctl{display:flex;align-items:center;gap:10px;margin-left:auto}
+ .row input[type=number]{width:100px}
+ .row input[type=range]{width:min(200px,34vw);accent-color:var(--accent)}
+ .row input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+ .row .val{min-width:2.5em;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+ .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+ #wifi .grid{display:grid;gap:8px;grid-template-columns:1fr}
+ #wifi select,#wifi input{width:100%}
+
+ /* ---- device ---- */
+ dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0}
+ dt{color:var(--dim)} dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+
+ @media (min-width:900px){
+   .wrap{padding-top:24px}
+   nav{justify-content:flex-start} nav button{flex:0 0 auto;min-width:110px}
+   #p-files{grid-template-columns:minmax(300px,380px) minmax(0,1fr);
+        grid-template-areas:"list pane" "tools pane";align-items:start}
+   #pane{position:sticky;top:64px}
+   /* Leaves room for the console under it: the pane is sticky, so it has to
+      fit the viewport whole or the bottom of the console is unreachable. */
+   textarea{font-size:14px;height:calc(100vh - 570px)}
+   #gut{font-size:14px}
+   #cm{font-size:14px;height:calc(100vh - 570px)}
+   #p-settings{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;
+        align-items:start}
+   #p-settings .card+.card{margin-top:0}
+   #wifi .grid{grid-template-columns:1fr 1fr}
+   #wifi select{grid-column:1/-1}
+ }
+ /* The empty-pane placeholder is a desktop affordance; on a phone the pane
+    just is not there until a file is open. */
+ @media (max-width:899px){ #empty{display:none} #keys{display:none} }
+ #view:not([hidden])~#empty,#ed:not([hidden])~#empty{display:none}
+</style>
+</head>
+
+<body>
+<div class=wrap>
+  <header>
+    <h1>Lunette</h1>
+    <span class=sub id=hdr>dev server</span>
+  </header>
+
+  <div id=auth class=card>
+    <h2>Connect</h2>
+    <div>Type the six-digit code shown on the watch's Developer screen.</div>
+    <div class=code>
+      <input id=tok inputmode=numeric autocomplete=one-time-code maxlength=6 placeholder="000000"
+             onkeydown="if(event.key==='Enter')connect()">
+      <button class=primary onclick=connect()>Connect</button>
+    </div>
+    <div id=msg class=hint>Browse and edit the watch's files, create apps, and change its settings.</div>
+  </div>
+
+  <div id=main hidden>
+    <nav>
+      <button id=t-files class=on onclick="tab('files')">Files</button>
+      <button id=t-settings onclick="tab('settings')">Settings</button>
+      <button id=t-device onclick="tab('device')">Device</button>
+    </nav>
+
+    <div id=p-files>
+      <div id=fl class=card>
+        <div id=path></div>
+        <div id=slots></div>
+        <!-- Up here, not at the bottom: on a phone the bottom is off-screen,
+             and a result you cannot see reads as "nothing happened". -->
+        <div id=msg2></div>
+        <ul id=ls></ul>
+      </div>
+
+      <div id=pane>
+        <pre id=view class=card hidden></pre>
+        <div id=ed class=card hidden>
+          <div id=edtabs></div>
+          <div id=edbar>
+            <span id=edname></span>
+            <button class=primary onclick=save()>Save</button>
+            <!-- Only for files inside an app folder. Saves first if needed. -->
+            <button id=runb onclick=run() hidden>Run</button>
+            <button onclick=revert()>Revert</button>
+            <button onclick=closeEd()>Close</button>
+            <span class=hint id=keys>Ctrl/Cmd+S save · Ctrl/Cmd+Enter run</span>
+          </div>
+          <!-- These four attributes are not decoration. A phone keyboard will
+               capitalise `function` and autocorrect `end` otherwise, and you
+               will not notice until the app refuses to load. -->
+          <div id=edwrap>
+            <pre id=gut aria-hidden=true></pre>
+            <textarea id=text spellcheck=false autocapitalize=off autocorrect=off
+                      autocomplete=off></textarea>
+          </div>
+          <div id=cm hidden></div>
+        </div>
+        <div id=empty class=card>Pick a file to view or edit it.</div>
+        <div id=con class=card>
+          <div id=conbar>
+            <h2>Console</h2>
+            <span id=constate></span>
+            <button onclick=clearLog()>Clear</button>
+          </div>
+          <pre id=log></pre>
+        </div>
+      </div>
+
+      <div id=tools>
+        <div class=card>
+          <h2>Upload</h2>
+          <div class=field>
+            <input type=file id=f>
+            <button onclick=up()>Upload to this folder</button>
+          </div>
+        </div>
+        <div class=card>
+          <h2>Create</h2>
+          <div class=field>
+            <input id=nid maxlength=11 placeholder="name" autocapitalize=off autocorrect=off>
+            <button onclick=newapp()>New app</button>
+            <button onclick=mkdir()>New folder</button>
+          </div>
+          <p class=hint>New app scaffolds /apps/&lt;name&gt; and puts it in the
+          launcher. New folder makes one inside the folder you are looking at.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id=p-settings hidden>
+      <div class=card>
+        <h2>Watch</h2>
+        <div id=sets></div>
+        <div class=actions>
+          <button class=primary onclick=saveSettings()>Save settings</button>
+          <button onclick=loadSettings()>Reload</button>
+        </div>
+        <div id=msg3></div>
+      </div>
+
+      <div id=wifi class=card>
+        <h2>Wi-Fi</h2>
+        <div>Saved network: <span id=curssid class="d mono"></span></div>
+        <p class=hint id=wifinote></p>
+        <div class=grid style="margin-top:10px">
+          <select id=scan onchange="$('ssid').value=this.value"></select>
+          <input id=ssid placeholder="network name" maxlength=32 autocapitalize=off autocorrect=off>
+          <input id=pass type=password placeholder="password" autocomplete=new-password>
+        </div>
+        <div class=actions><button class=primary onclick=saveWifi()>Save network</button></div>
+        <p class=hint>Leave the password blank for an open network. The saved
+        password is never shown here — typing a new one replaces it.</p>
+        <div id=msg4></div>
+      </div>
+    </div>
+
+    <div id=p-device hidden>
+      <div class=card>
+        <h2>Device</h2>
+        <dl id=dev></dl>
+        <div class=actions><button onclick=device()>Refresh</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+
+<script>
+let tok = '', cwd = '/';
+const $ = id => document.getElementById(id);
+const say = (el, t, cls) => {
+  el.textContent = t; el.className = cls || ''; el.onclick = null; el.title = '';
+};
+
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({headers:{'X-Lunette-Token':tok}}, opts||{}));
+  if (!r.ok) throw new Error(await r.text() || r.status);
+  return r;
+}
+
+async function connect() {
+  tok = $('tok').value.trim();
+  try {
+    await api('/api/ls?path=/');
+    $('auth').hidden = true; $('main').hidden = false;
+    ls('/'); status(); logWake();
+  } catch (e) { say($('msg'), e.message, 'err'); }
+}
+
+// The budget is finite and shared with the compiled-in apps, so it is shown
+// rather than discovered when a create fails. BOTH numbers are shown on
+// purpose: "20 app slots free" on a 32-slot watch reads like a bug every time,
+// because the free count and the ceiling are easy to mistake for each other.
+async function status() {
+  try {
+    const j = await (await api('/api/status')).json();
+    const n = j.slots, m = j.max;
+    $('slots').textContent = (m
+      ? n + ' of ' + m + ' app slots free (' + (m - n) + ' in use)'
+      : n + ' app slot' + (n == 1 ? '' : 's') + ' free') +
+      ' -- storage ' + kb(j.fsUsed) + ' of ' + kb(j.fsTotal) + ' used';
+    loadEditor(j.editor);
+    $('hdr').textContent = (j.hosting ? 'hotspot' : 'Wi-Fi') + ' · ' + j.ip + ' · v' + j.version;
+    return j;
+  } catch (e) { $('slots').textContent = ''; }
+}
+
+const kb = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB'
+                             : Math.round(b / 1024) + ' KB';
+
+// "/" + "apps" must be "/apps", not "//apps".
+const join = (dir, name) => (dir === '/' ? '' : dir) + '/' + name;
+const parent = p => p.slice(0, p.lastIndexOf('/')) || '/';
+
+// Tabs hide, they never discard: an open edit is still there when you come
+// back to Files.
+function tab(t) {
+  for (const n of ['files', 'settings', 'device']) {
+    $('p-' + n).hidden = n !== t;
+    $('t-' + n).className = n === t ? 'on' : '';
+  }
+  if (t === 'settings') { loadSettings(); loadScan(); }
+  if (t === 'device') device();
+  if (t === 'files') pollLog();
+}
+
+async function newapp() {
+  const id = $('nid').value.trim();
+  if (!id) { say($('msg2'), 'type a name first', 'err'); return; }
+  try {
+    await api('/api/newapp?id=' + encodeURIComponent(id), {method:'POST'});
+    say($('msg2'), 'created ' + id + ' -- open it on the watch', 'ok');
+    $('nid').value = '';
+    ls('/apps'); status();
+  } catch (e) { say($('msg2'), e.message, 'err'); }
+}
+
+async function mkdir() {
+  const n = $('nid').value.trim();
+  if (!n) { say($('msg2'), 'type a name first', 'err'); return; }
+  const target = join(cwd, n);
+  try {
+    await api('/api/mkdir?path=' + encodeURIComponent(target), {method:'POST'});
+    say($('msg2'), 'made ' + target, 'ok');
+    $('nid').value = '';
+    ls(cwd);
+  } catch (e) { say($('msg2'), e.message, 'err'); }
+}
+
+// Walking the folders leaves open files alone — they are tabs now, not a
+// single buffer the next click would replace.
+async function ls(p) {
+  cwd = p;
+  $('view').hidden = true;
+  $('ed').hidden = cur < 0;
+  try {
+    const items = await (await api('/api/ls?path=' + encodeURIComponent(p))).json();
+    items.sort((a,b) => (b.dir - a.dir) || a.name.localeCompare(b.name));
+    $('path').textContent = p;
+    const ul = $('ls'); ul.innerHTML = '';
+    if (p !== '/') add(ul, '..', '', () => ls(parent(p)), true);
+    for (const it of items) {
+      const child = join(p, it.name);
+      add(ul, it.name, it.dir ? '' : it.size + ' B',
+          () => it.dir ? ls(child) : view(child), it.dir,
+          child === '/apps' ? null : child);   // the watch refuses it anyway
+    }
+    say($('msg2'), '');
+  } catch (e) { say($('msg2'), e.message, 'err'); }
+}
+
+function add(ul, name, size, fn, isDir, path) {
+  const li = document.createElement('li');
+  const a = document.createElement('span');
+  a.textContent = name; a.className = isDir ? 'nm d' : 'nm';
+  const b = document.createElement('span'); b.className = 'sz'; b.textContent = size;
+  li.append(a, b);
+  if (path) {
+    const x = document.createElement('button');
+    x.className = 'x'; x.textContent = 'delete'; x.title = 'delete ' + path;
+    // Two taps, not confirm(): the captive-portal sheet a phone opens on the
+    // hotspot does not show JS dialogs, and confirm() there just returns
+    // false — so a delete behind one silently did nothing.
+    x.onclick = e => {
+      e.stopPropagation();
+      if (x.dataset.armed) { rm(path, isDir); return; }
+      const app = APP_DIR.test(path) && isDir;
+      x.dataset.armed = '1'; x.classList.add('armed');
+      x.textContent = app ? 'tap to uninstall' : 'tap to delete';
+      say($('msg2'), app
+        ? 'Tap again to uninstall "' + path.slice(6) + '" -- its files, saved data and alarms all go.'
+        : 'Tap again to delete ' + path + (isDir ? ' and everything in it.' : '.'), 'warn');
+      setTimeout(() => {
+        delete x.dataset.armed; x.classList.remove('armed'); x.textContent = 'delete';
+      }, 4000);
+    };
+    li.append(x);
+  }
+  li.onclick = fn; ul.append(li);
+}
+
+// The watch decides what a delete means (an app folder is an uninstall, an
+// app's main.lua or app.json is refused); the page only has to ask first,
+// and say plainly when the answer is "the whole app".
+const APP_DIR = /^\/apps\/[^/]+$/;
+async function rm(p, isDir) {
+  say($('msg2'), 'deleting ' + p + '...');
+  try {
+    const r = await api('/api/rm?path=' + encodeURIComponent(p), {method:'POST'});
+    const note = (await r.text()).replace(/^ok/, '').trim();
+    // Its tab (or every tab under a deleted folder) goes too: there is nothing
+    // left on the watch to save it back to. The two-tap delete was the warning.
+    for (let i = bufs.length - 1; i >= 0; i--)
+      if (bufs[i].path === p || bufs[i].path.startsWith(p + '/')) closeBuf(i, true);
+    await ls(cwd); status();          // ls clears msg2, so report after it
+    say($('msg2'), 'deleted ' + p + (note ? ' ' + note : ''), 'ok');
+  } catch (e) { say($('msg2'), e.message, 'err'); }
+}
+
+// Only text is editable. The viewer will happily show a .spr as mojibake, but
+// round-tripping one through a textarea corrupts it — the browser would
+// normalise line endings and mangle anything that is not valid UTF-8.
+const EDITABLE = /\.(lua|json|txt|md)$/i;
+
+// ---- editor -----------------------------------------------------------------
+// Open files are BUFFERS, one per tab: {path, text, loaded, top, sel, err, shown}.
+// `text` is authoritative only while a buffer is in the background; the active
+// one lives in the editing surface itself. `loaded` is what the watch had at
+// the last load or save, which is what "unsaved" is measured against.
+//
+// Everything that touches the editing surface goes through ED, so CodeMirror
+// can replace the textarea (loadEditor, below) without the rest of the page
+// knowing which one it is talking to.
+let bufs = [], cur = -1, edPath = '', pings = 0;
+const MAX_BUFS = 8;
+const B = () => bufs[cur];
+const T = () => $('text');
+
+// ---- the editing surface ---------------------------------------------------
+// Two implementations of one small interface. TA, the textarea, is always
+// there. CodeMirror, from tools/editor/src/main.js, replaces it when the
+// firmware has it built in (WEB_EDITOR) and it loads — see loadEditor().
+//   get() / set(text)   the showing buffer's text; set() is a fresh start
+//   swap(from, to)      leave buffer `from` (may be undefined), show buffer `to`
+//   drop(b)             buffer b was closed
+//   goto(line)          select that line and scroll it into view
+//   focus()
+//   mark(line)          the error line to highlight, 0 for none
+const TA = {
+  get: () => T().value,
+  set(text) { T().value = text; gutter(true); },
+  swap(from, to) {
+    const t = T();
+    if (from) { from.top = t.scrollTop; from.sel = [t.selectionStart, t.selectionEnd]; }
+    t.value = to.text;
+    if (to.sel) t.setSelectionRange(to.sel[0], to.sel[1]);
+    t.scrollTop = to.top || 0;
+    gutter(true);
+  },
+  drop() {},
+  // Select the whole line and put it a third of the way down the box, so the
+  // lines leading up to an error are in view too.
+  goto(line) {
+    const t = T(), lines = t.value.split('\n');
+    line = Math.max(1, Math.min(line | 0, lines.length));
+    let a = 0;
+    for (let i = 0; i < line - 1; i++) a += lines[i].length + 1;
+    TA.focus();
+    t.setSelectionRange(a, a + lines[line - 1].length);
+    const lh = parseFloat(getComputedStyle(t).lineHeight) || 20;
+    t.scrollTop = Math.max(0, (line - 1) * lh - t.clientHeight / 3);
+    gutter();
+  },
+  focus: () => T().focus({preventScroll: true}),
+  mark: () => gutter(true),           // the gutter reads B().err itself
+};
+let ED = TA;
+const edGet = () => ED.get();
+const edMark = () => ED.mark(B() ? B().err : 0);
+
+const isDirty = b => !!b && (b === B() ? edGet() : b.text) !== b.loaded;
+const dirty = () => isDirty(B());
+const anyDirty = () => bufs.some(isDirty);
+const short = p => p.split('/').slice(-2).join('/');     // "hello/main.lua"
+const reveal = () => {
+  // On a phone the file opens below the list; bring it into view rather than
+  // leave you wondering whether the tap did anything.
+  if (innerWidth < 900) $('pane').scrollIntoView({behavior: 'smooth', block: 'start'});
+};
+
+// Tabs, the name over the editor, and the page title all carry a dot while
+// anything is unsaved — the title so it shows on the browser tab too.
+function tabs() {
+  const box = $('edtabs');
+  box.innerHTML = '';
+  bufs.forEach((b, i) => {
+    b.shown = isDirty(b);
+    const t = document.createElement('button');
+    t.className = 'etab' + (i === cur ? ' on' : '');
+    t.title = b.path;
+    const nm = document.createElement('span');
+    nm.textContent = (b.shown ? '● ' : '') + short(b.path);
+    const x = document.createElement('span');
+    x.className = 'ex'; x.textContent = '×'; x.title = 'close ' + b.path;
+    x.onclick = e => { e.stopPropagation(); closeBuf(i); };
+    t.append(nm, x);
+    t.onclick = () => activate(i);
+    box.append(t);
+  });
+  // The strip scrolls sideways on a phone; keep the active tab in it.
+  const on = box.querySelector('.on');
+  if (on) box.scrollLeft = Math.max(0, on.offsetLeft - box.offsetLeft - 40);
+  $('edname').textContent = B() ? (dirty() ? '● ' : '') + edPath : '';
+  document.title = (anyDirty() ? '• ' : '') + 'Lunette dev server';
+}
+
+function activate(i) {
+  const prev = B();
+  if (prev) prev.text = edGet();   // also when i === cur: swap reloads from .text
+  cur = i;
+  const b = B();
+  edPath = b.path;
+  ED.swap(prev, b);
+  $('runb').hidden = !appOf(b.path);
+  $('ed').hidden = false; $('view').hidden = true;
+  tabs();
+}
+
+// Unsaved changes get one question; `force` is for a file that no longer
+// exists (deleted from the list), where there is nothing left to ask about.
+function closeBuf(i, force) {
+  const b = bufs[i];
+  if (!b) return;
+  if (!force && isDirty(b) && !confirm('Discard unsaved changes to ' + b.path + '?')) return;
+  ED.drop(b);
+  if (i === cur) {
+    bufs.splice(i, 1); cur = -1;
+    if (bufs.length) { activate(Math.min(i, bufs.length - 1)); return; }
+    edPath = ''; ED.set(''); $('ed').hidden = true;
+  } else {
+    bufs.splice(i, 1);
+    if (i < cur) cur--;
+  }
+  tabs();
+}
+function closeEd() { if (cur >= 0) closeBuf(cur); }
+
+async function view(p, line) {
+  const open = bufs.findIndex(b => b.path === p);
+  if (open >= 0) {
+    activate(open);
+    if (line) ED.goto(line);
+    reveal();
+    return;
+  }
+  try {
+    const txt = await (await api('/api/file?path=' + encodeURIComponent(p))).text();
+    // #path stays the FOLDER: on a desktop the list is still beside the file.
+    if (EDITABLE.test(p)) {
+      // Full: quietly close the oldest tab with nothing unsaved. If every
+      // other one has unsaved work, say so rather than choose which to lose.
+      if (bufs.length >= MAX_BUFS) {
+        const j = bufs.findIndex((b, k) => k !== cur && !isDirty(b));
+        if (j < 0) {
+          say($('msg2'), 'too many open files with unsaved changes -- save or close one first', 'err');
+          return;
+        }
+        closeBuf(j, true);
+      }
+      bufs.push({path: p, text: txt, loaded: txt, top: 0, sel: null, err: 0, shown: false});
+      activate(bufs.length - 1);
+      pings = 0;
+      if (line) ED.goto(line);
+      say($('msg2'), '');
+    } else {
+      $('view').textContent = txt;
+      $('view').hidden = false; $('ed').hidden = true;
+      say($('msg2'), 'read-only: not a text file');
+    }
+    reveal();
+  } catch (e) { say($('msg2'), e.message, 'err'); }
+}
+
+function revert() {
+  if (!B()) return;
+  if (dirty() && !confirm('Discard unsaved changes?')) return;
+  ED.set(B().loaded);
+  tabs();
+  say($('msg2'), 'reverted');
+}
+
+// The browser's own last line of defence, for a closed tab or a back gesture.
+addEventListener('beforeunload', e => { if (anyDirty()) e.preventDefault(); });
+
+// ---- line numbers -------------------------------------------------------------
+// Rebuilt only when the line count (or the marked error line) changes; on
+// every other keystroke this is one scroll assignment.
+let gutN = -1, gutE = -1;
+function gutter(force) {
+  const t = T(), g = $('gut'), v = t.value;
+  let n = 1;
+  for (let i = v.indexOf('\n'); i >= 0; i = v.indexOf('\n', i + 1)) n++;
+  const e = B() ? B().err : 0;
+  if (force || n !== gutN || e !== gutE) {
+    gutN = n; gutE = e;
+    let h = '';
+    for (let i = 1; i <= n; i++) h += (i === e ? '<b>' + i + '</b>' : i) + '\n';
+    g.innerHTML = h;
+  }
+  g.scrollTop = t.scrollTop;
+}
+T().addEventListener('scroll', () => { $('gut').scrollTop = T().scrollTop; });
+// Every edit, from either surface.
+function onEdit() {
+  if (B() && dirty() !== B().shown) tabs();   // only when the dot changes
+}
+T().addEventListener('input', () => { gutter(); onEdit(); });
+
+// ---- errors -> lines ------------------------------------------------------------
+// Lua names the chunk it was compiling in brackets. The save check compiles
+// under the file's PATH ([string "/apps/hello/main.lua"]:3:) and a running
+// app under its ID ([string "hello"]:3:), which is always that app's main.lua.
+const ERR_REF = /\[string "([^"]+)"\]:(\d+):/;
+function errRef(t) {
+  const m = ERR_REF.exec(t || '');
+  if (!m) return null;
+  const c = m[1];
+  return {path: c[0] === '/' ? c : '/apps/' + c + '/main.lua', line: +m[2]};
+}
+function jumpTo(ref) { view(ref.path, ref.line); }
+function linkRef(el, ref) {
+  if (!ref) return;
+  el.classList.add('jump');
+  el.title = 'go to ' + short(ref.path) + ' line ' + ref.line;
+  el.onclick = () => jumpTo(ref);
+}
+// Marks the line in the gutter of that file's tab, if it is open.
+function markErr(ref) {
+  const b = ref && bufs.find(x => x.path === ref.path);
+  if (!b) return;
+  b.err = ref.line;
+  if (b === B()) edMark();
+}
+
+// ---- keys -------------------------------------------------------------------------
+// Edits go through insertText so Ctrl/Cmd+Z still undoes them. Assigning
+// .value directly — which the first Tab handler did — wipes the undo history.
+function ins(text) {
+  const t = T();
+  if (!(document.execCommand && document.execCommand('insertText', false, text))) {
+    t.setRangeText(text, t.selectionStart, t.selectionEnd, 'end');
+    t.dispatchEvent(new Event('input'));
+  }
+}
+
+// Apply fn to every line the selection touches, then reselect them.
+function eachLine(fn) {
+  const t = T(), v = t.value, s = t.selectionStart;
+  const a = s === 0 ? 0 : v.lastIndexOf('\n', s - 1) + 1;
+  let b = t.selectionEnd;
+  if (b > a && v[b - 1] === '\n') b--;      // ends at a line start: not that line
+  const nl = v.indexOf('\n', b), end = nl < 0 ? v.length : nl;
+  const out = v.slice(a, end).split('\n').map(fn).join('\n');
+  if (out === v.slice(a, end)) return;
+  t.setSelectionRange(a, end);
+  ins(out);
+  t.setSelectionRange(a, a + out.length);
+}
+
+// A line that opens a block: then, do, else, repeat, a function header, or an
+// unclosed bracket. Comments are cut off first so "-- do" does not count.
+const OPENS = /(\b(then|do|else|repeat)|\bfunction\b[^)]*\)|[{(\[])\s*$/;
+function newline() {
+  const t = T(), v = t.value, a = t.selectionStart;
+  const line = v.slice(a === 0 ? 0 : v.lastIndexOf('\n', a - 1) + 1, a);
+  let ind = /^[ \t]*/.exec(line)[0];
+  if (OPENS.test(line.replace(/--.*$/, ''))) ind += '  ';
+  ins('\n' + ind);
+}
+
+// Tab indents instead of leaving the box — without it you cannot type
+// indented code at all. With several lines selected it indents all of them.
+T().addEventListener('keydown', e => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const t = T();
+    if (e.shiftKey) eachLine(l => l.replace(/^( {1,2}|\t)/, ''));
+    else if (t.value.slice(t.selectionStart, t.selectionEnd).includes('\n')) eachLine(l => '  ' + l);
+    else ins('  ');
+  } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey &&
+             !e.isComposing) {
+    e.preventDefault();
+    newline();
+  }
+});
+
+// Anywhere on the page while a file is open in the Files tab.
+// CodeMirror binds these itself and marks the event handled, hence the
+// defaultPrevented check: without it one Ctrl+S would save twice.
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented) return;
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || cur < 0 || $('p-files').hidden) return;
+  if (e.key === 's' || e.key === 'S') { e.preventDefault(); save(); }
+  else if (e.key === 'Enter') { e.preventDefault(); run(); }
+});
+
+// True when the file landed, so Run knows whether to go ahead. Saves the
+// buffer it is given (default: the one showing), and snapshots its text first
+// — anything typed while the upload is in flight stays unsaved, as it should.
+async function save(b) {
+  b = b || B();
+  if (!b) return false;
+  const text = b === B() ? edGet() : b.text;
+  // The file could have changed under us — another tab, or an upload. Compare
+  // against what we loaded rather than overwriting silently.
+  try {
+    const now = await (await api('/api/file?path=' + encodeURIComponent(b.path))).text();
+    if (now !== b.loaded &&
+        !confirm(b.path + ' changed on the watch since you opened it. Overwrite?')) {
+      return false;
+    }
+  } catch (e) { /* unreadable is not a reason to block a save */ }
+
+  const body = new FormData();
+  body.append('f', new Blob([text], {type:'text/plain'}), 'f');
+  say($('msg2'), 'saving ' + short(b.path) + '...');
+  try {
+    const r = await api('/api/upload?path=' + encodeURIComponent(b.path),
+                        {method:'POST', body});
+    const res = (await r.text()).trim();
+    b.loaded = text;              // only now is the buffer clean
+    pings = 0;
+    if (res.startsWith('warn:')) {
+      const msg = res.slice(5).trim(), ref = errRef(msg);
+      b.err = ref && ref.path === b.path ? ref.line : 0;
+      say($('msg2'), 'saved, but ' + msg, 'warn');
+      linkRef($('msg2'), ref);
+    } else {
+      b.err = 0;
+      // The watch may add a note, e.g. "(permissions updated)" after an
+      // app.json save. Show it rather than drop it.
+      const note = res.replace(/^ok/, '').trim();
+      say($('msg2'), 'saved' + (note ? ' ' + note : '') +
+          (appOf(b.path) ? ' -- press Run to try it' : ''), 'ok');
+    }
+    tabs();
+    if (b === B()) edMark();
+    status(); logWake();
+    return true;
+  } catch (e) {
+    // The text stays in the box. A failed save must never cost you the edit.
+    say($('msg2'), 'NOT saved: ' + e.message, 'err');
+    return false;
+  }
+}
+
+// ---- the real editor ----------------------------------------------------------
+// The watch reports its editor bundle's version in /api/status ("" when the
+// firmware was built without one). The URL carries that version, and the watch
+// serves it with a year-long cache, so a browser downloads the ~130KB once per
+// firmware version, not on every visit.
+//
+// Everything here is best effort. The textarea is already working; if the
+// script does not arrive, or throws, it simply stays.
+let edLoading = false;
+function loadEditor(v) {
+  if (!v || edLoading || ED !== TA) return;
+  edLoading = true;
+  const s = document.createElement('script');
+  s.src = '/editor.js?v=' + encodeURIComponent(v);
+  s.onload = () => {
+    let cm;
+    try {
+      $('cm').hidden = false;            // CodeMirror measures its host
+      cm = WatchEditor.create($('cm'), {change: onEdit, save: () => save(), run: () => run()});
+    } catch (e) {
+      $('cm').hidden = true;
+      console.warn('editor failed to start; keeping the textarea', e);
+      return;
+    }
+    const b = B();
+    if (b) b.text = TA.get();            // carry the open file across, unsaved edits included
+    ED = cm;
+    $('edwrap').hidden = true;
+    if (b) ED.swap(undefined, b);
+  };
+  s.onerror = () => { edLoading = false; };   // try again on the next status()
+  document.head.append(s);
+}
+
+// ---- run + console ----------------------------------------------------------
+// "/apps/hello/main.lua" -> "hello"; '' for anything not inside an app folder.
+const appOf = p => { const m = /^\/apps\/([^/]+)\//.exec(p || ''); return m ? m[1] : ''; };
+
+// Save first when there is anything to save — running the OLD code after you
+// pressed Run is the one thing this button must never do. A save that only
+// warns (it does not compile) still runs: the console then shows the error,
+// which is what you wanted to see.
+async function run() {
+  const id = appOf(edPath);
+  if (!id) return;
+  // Every unsaved file of THIS app, not just the one showing: an unsaved
+  // app.json beside main.lua would otherwise run with the old manifest.
+  for (const b of bufs.slice())
+    if (appOf(b.path) === id && isDirty(b) && !(await save(b))) return;
+  say($('msg2'), 'starting ' + id + '...');
+  try {
+    await api('/api/run?id=' + encodeURIComponent(id), {method:'POST'});
+    say($('msg2'), 'running ' + id + ' on the watch -- output below', 'ok');
+  } catch (e) { say($('msg2'), 'NOT run: ' + e.message, 'err'); }
+  logWake();
+}
+
+// The watch keeps a 4KB ring of what scripts print and the errors that stop
+// them, and hands back a byte cursor with each answer (see DevLog.h). The
+// page just remembers the cursor. A 1KB answer means there is more, so it asks
+// again straight away. Polling does NOT keep the server alive — a forgotten
+// tab must still let it idle out — so two failures in a row stop the polling
+// until the next Save or Run.
+let logCur = 0, logFails = 0, logTimer = 0, logBusy = false, logTail = '';
+let logDec = new TextDecoder();
+const LOG_CHUNK = 1024, LOG_MAX = 400;
+
+function logWake() {
+  logFails = 0;
+  $('constate').textContent = '';
+  if (!logTimer) logTimer = setInterval(pollLog, 1000);
+  pollLog();
+}
+
+async function pollLog() {
+  if (logBusy || document.hidden || $('p-files').hidden) return;
+  logBusy = true;
+  try {
+    for (let i = 0; i < 8; i++) {
+      const r = await api('/api/log?since=' + logCur);
+      const buf = await r.arrayBuffer();
+      const next = parseInt(r.headers.get('X-Log-Next'), 10);
+      if (r.headers.get('X-Log-Dropped')) {
+        // A skip lands mid-line and mid-character: start clean.
+        logDec = new TextDecoder(); logTail = '';
+        const b = new Uint8Array(buf), nl = b.indexOf(10);
+        logAppend(logDec.decode(nl >= 0 ? b.subarray(nl + 1) : new Uint8Array(0),
+                                {stream: true}), '... older output dropped');
+      } else {
+        // stream:true carries a multi-byte character split across answers.
+        logAppend(logDec.decode(buf, {stream: true}));
+      }
+      if (!isNaN(next)) logCur = next;
+      logFails = 0;
+      $('constate').textContent = '';
+      if (buf.byteLength < LOG_CHUNK) break;
+    }
+  } catch (e) {
+    if (++logFails >= 2) {
+      clearInterval(logTimer); logTimer = 0;
+      $('constate').textContent = 'not connected';
+    }
+  }
+  logBusy = false;
+}
+
+// Whole lines only: a line that has not ended yet waits in logTail, so an
+// error line is never split into two halves that each fail to look like one.
+function logAppend(t, note) {
+  const box = $('log');
+  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+  const lines = (logTail + t).split('\n');
+  logTail = lines.pop();
+  if (note) lines.unshift('\u0000' + note);
+  for (const line of lines) {
+    const s = document.createElement('span');
+    const sys = line[0] === '\u0000';
+    s.textContent = (sys ? line.slice(1) : line) + '\n';
+    if (sys || line.startsWith('--- run ')) s.className = 'sys';
+    else if (/^\[[^\]]*\] (error|not run): /.test(line)) {
+      s.className = 'err';
+      const ref = errRef(line);
+      linkRef(s, ref);
+      markErr(ref);
+    }
+    box.append(s);
+  }
+  while (box.childNodes.length > LOG_MAX) box.firstChild.remove();
+  if (atEnd) box.scrollTop = box.scrollHeight;
+}
+
+function clearLog() { $('log').textContent = ''; }
+
+// Catch up at once when the tab comes back, rather than up to a second later.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLog(); });
+
+// The server stops itself after ten minutes idle, which would otherwise kill a
+// session in the middle of a long edit. Ping only while there are UNSAVED
+// changes, and only so many times — enough to cover real typing, not enough to
+// keep a forgotten tab holding the server open indefinitely.
+setInterval(() => {
+  if (!anyDirty() || pings >= 10) return;
+  pings++;
+  status();
+}, 120000);
+
+async function up() {
+  const file = $('f').files[0];
+  if (!file) { say($('msg2'), 'pick a file first', 'err'); return; }
+  const target = join(cwd, file.name);
+  const body = new FormData(); body.append('f', file);
+  say($('msg2'), 'uploading ' + target + '...');
+  try {
+    const r = await api('/api/upload?path=' + encodeURIComponent(target), {method:'POST', body});
+    const res = (await r.text()).trim();
+    if (res.startsWith('warn:')) {
+      say($('msg2'), 'wrote ' + target + ', but ' + res.slice(5).trim(), 'warn');
+    } else {
+      const note = res.replace(/^ok/, '').trim();
+      say($('msg2'), 'wrote ' + target + (note ? ' ' + note : '') + ' -- re-open the app on the watch', 'ok');
+    }
+    ls(cwd); status();
+  } catch (e) { say($('msg2'), e.message, 'err'); }
+}
+
+// ---- settings ---------------------------------------------------------------
+// Built from what the watch sends, bounds included, so the page never
+// hard-codes a limit the firmware might change. Save sends ONLY the fields
+// that differ from what was loaded; the watch applies all of them or none.
+let cfg = null;
+
+const FIELDS = [
+  ['tz',           'Time zone (standard time)', 'tz'],
+  ['dst',          'Daylight saving (+1h)',     'bool'],
+  ['backlight',    'Brightness',                'range'],
+  ['sleep',        'Screen sleep',              'bool'],
+  ['sleepSec',     'Screen sleep after (s)',    'num'],
+  ['deepSleep',    'Deep sleep',                'bool'],
+  ['deepSleepSec', 'Deep sleep after (s)',      'num'],
+  ['volume',       'Volume',                    'range'],
+  ['sound',        'Alarm sounds',              'bool'],
+  ['appSound',     'App sounds',                'bool'],
+  ['stride',       'Stride length (m)',         'float'],
+  ['bt',           'Bluetooth',                 'bool'],
+  ['wifiAuto',     'Join saved Wi-Fi at boot',  'bool'],
+  ['notify',       'Notifications',             'bool'],
+  ['notifyBuzz',   'Buzz for notifications',    'bool'],
+  ['notifyDnd',    'Do not disturb',            'bool'],
+  ['notifyPreview','Show message on banner',    'bool'],
+  ['notifyInstant','Instant (no deep sleep with phone)', 'bool'],
+  ['notifyBatch',  'Deep sleep: check phone every (min)', 'choice'],
+];
+
+const utc = m => 'UTC' + (m < 0 ? '-' : '+') + Math.floor(Math.abs(m) / 60) + ':' +
+                 String(Math.abs(m) % 60).padStart(2, '0');
+
+async function loadSettings() {
+  try {
+    cfg = await (await api('/api/settings')).json();
+  } catch (e) { say($('msg3'), e.message, 'err'); return; }
+  const box = $('sets'); box.innerHTML = '';
+  for (const [k, label, kind] of FIELDS) {
+    const row = document.createElement('div'); row.className = 'row';
+    const l = document.createElement('label'); l.textContent = label; l.htmlFor = 's-' + k;
+    let el;
+    const lim = cfg.limits[k];
+    if (kind === 'bool') {
+      el = document.createElement('input'); el.type = 'checkbox'; el.checked = cfg[k];
+    } else if (kind === 'tz') {
+      el = document.createElement('select');
+      for (let m = lim[0]; m <= lim[1]; m += lim[2]) el.add(new Option(utc(m), m));
+      el.value = cfg[k];
+    } else if (kind === 'choice') {
+      // A fixed list from the watch, not a range: anything else is refused.
+      el = document.createElement('select');
+      for (const c of lim) el.add(new Option(String(c), c));
+      el.value = cfg[k];
+    } else {
+      el = document.createElement('input');
+      el.type = kind === 'range' ? 'range' : 'number';
+      el.min = lim[0]; el.max = lim[1]; el.step = kind === 'float' ? '0.01' : '1';
+      el.value = cfg[k];
+    }
+    el.id = 's-' + k;
+    const ctl = document.createElement('div'); ctl.className = 'ctl';
+    ctl.append(el);
+    if (kind === 'range') {
+      const v = document.createElement('span'); v.className = 'val'; v.textContent = el.value;
+      el.oninput = () => v.textContent = el.value;
+      ctl.append(v);
+    }
+    row.append(l, ctl); box.append(row);
+  }
+  $('curssid').textContent = cfg.wifiSsid || '(none saved)';
+  $('wifinote').textContent = (cfg.wifiPassSet ? 'password saved. ' : '') +
+    (cfg.hosting ? 'Saved networks are joined when you stop the hotspot.'
+                 : 'Changes take effect the next time the watch connects.');
+  $('pass').maxLength = cfg.wifiPassMax;
+  say($('msg3'), '');
+}
+
+function fieldValue(k, kind) {
+  const el = $('s-' + k);
+  if (kind === 'bool') return el.checked;
+  if (kind === 'float') return parseFloat(el.value);
+  return parseInt(el.value, 10);
+}
+
+async function saveSettings() {
+  if (!cfg) return;
+  const body = new URLSearchParams();
+  for (const [k, , kind] of FIELDS) {
+    const v = fieldValue(k, kind);
+    const was = cfg[k];
+    const same = kind === 'float' ? Math.abs(v - was) < 0.005 : v === was;
+    if (!same) body.append(k, kind === 'bool' ? (v ? '1' : '0') :
+                              kind === 'float' ? v.toFixed(2) : String(v));
+  }
+  if ([...body.keys()].length === 0) { say($('msg3'), 'nothing changed'); return; }
+  try {
+    const r = await api('/api/settings', {method:'POST', body});
+    const res = await r.text();
+    await loadSettings();             // clears msg3, so report after it
+    say($('msg3'), res, 'ok');
+  } catch (e) { say($('msg3'), 'NOT saved: ' + e.message, 'err'); }
+}
+
+// AP-only mode cannot scan, so on the hotspot this is the list from just
+// before it came up. A hidden network is typed into the box instead.
+async function loadScan() {
+  const sel = $('scan'); sel.innerHTML = '';
+  sel.add(new Option('networks the watch has seen…', ''));
+  try {
+    const aps = await (await api('/api/wifi/scan')).json();
+    for (const a of aps)
+      sel.add(new Option(a.ssid + '  (' + a.rssi + ' dBm' + (a.secure ? '' : ', open') + ')', a.ssid));
+    if (!aps.length) sel.options[0].text = 'no scan yet -- type the name';
+  } catch (e) { /* the text box still works */ }
+}
+
+async function saveWifi() {
+  const ssid = $('ssid').value, pass = $('pass').value;
+  if (!ssid) { say($('msg4'), 'type or pick a network name', 'err'); return; }
+  // In the body, not the URL: a password in a query string ends up in
+  // browser history.
+  const body = new URLSearchParams({ssid, pass});
+  try {
+    const r = await api('/api/wifi', {method:'POST', body});
+    say($('msg4'), await r.text(), 'ok');
+    $('pass').value = '';
+    loadSettings();
+  } catch (e) { say($('msg4'), 'NOT saved: ' + e.message, 'err'); }
+}
+
+// ---- device -----------------------------------------------------------------
+async function device() {
+  const j = await status();
+  if (!j) return;
+  const up = j.uptime, h = Math.floor(up / 3600), m = Math.floor(up / 60) % 60;
+  const rows = [
+    ['Firmware', j.version],
+    ['Network', j.hosting ? 'hotspot, ' + j.clients + ' client' + (j.clients == 1 ? '' : 's')
+                          : 'Wi-Fi'],
+    ['Address', 'http://' + j.ip],
+    ['Storage', kb(j.fsUsed) + ' of ' + kb(j.fsTotal)],
+    ['Free heap', kb(j.heap) + ' (lowest ' + kb(j.heapMin) + ')'],
+    ['Free PSRAM', kb(j.psram)],
+    ['App slots', j.slots + ' of ' + j.max + ' free'],
+    ['Up for', h + 'h ' + m + 'm'],
+  ];
+  const dl = $('dev'); dl.innerHTML = '';
+  for (const [k, v] of rows) {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v; dd.style.margin = 0;
+    dl.append(dt, dd);
+  }
+}
+</script>

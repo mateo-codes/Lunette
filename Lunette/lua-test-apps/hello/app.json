@@ -1,0 +1,9 @@
+{
+  "id": "hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Lua runtime demo",
+  "needs": [],
+  "test": true
+}

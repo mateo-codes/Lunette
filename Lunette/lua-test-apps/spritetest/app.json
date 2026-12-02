@@ -1,0 +1,9 @@
+{
+  "id": "spritetest",
+  "name": "Sprite Test",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Large sprite test",
+  "needs": [],
+  "test": true
+}

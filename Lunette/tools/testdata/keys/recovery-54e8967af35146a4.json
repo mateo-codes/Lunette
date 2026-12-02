@@ -1,0 +1,7 @@
+{
+  "label": "recovery",
+  "fingerprint": "54e8967af35146a4",
+  "message": "watchos signing key test vector v1",
+  "digest": "9eeb275274c0d4c5c75506fe4addeec3aad26b2336eab5d53f544e4cba0494e8",
+  "sig": "3046022100c0c8d31da6006b8fada6dc88d558bda32fd362b3e307d9ea96422bc57362a846022100aebf7fbab69a327d4da38f9a0c0190b98384941e9f188d3371012bb663508a0c"
+}

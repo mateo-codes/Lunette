@@ -1,0 +1,11 @@
+{
+  "id": "files",
+  "name": "Files",
+  "class": "FilesApp",
+  "header": "AppFiles.h",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Browse the watch filesystem",
+  "needs": [],
+  "hidden": false
+}

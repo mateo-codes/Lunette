@@ -1,0 +1,82 @@
+# ---------------------------------------------------------------------------
+# Lunette partition table — 16MB flash (W25Q128JVSIQ)
+#
+# The stock Arduino schemes are all wrong for this: the "Huge APP" layouts have
+# a single app partition and no OTA slot at all, and the ones that do have OTA
+# size their slots for 4MB parts. OTA needs three things present — otadata,
+# app0 (ota_0) and app1 (ota_1) — so the running firmware can write the slot it
+# isn't executing from, then flip the boot pointer.
+#
+# TO USE THIS FILE
+#   Arduino IDE: Tools -> Partition Scheme -> "Custom". The IDE picks up
+#   partitions.csv from the sketch folder automatically once Custom is chosen.
+#   arduino-cli: --build-property build.partitions=partitions.csv
+#                --build-property upload.maximum_size=3145728
+#
+# CHANGING THIS FILE IS A USB-ONLY OPERATION, AND IT WIPES /apps.
+#   Two separate consequences, both easy to be surprised by:
+#
+#   1. OTA CANNOT DELIVER IT. esp_ota writes an app partition; the table lives
+#      at 0x8000 and is never touched by an update. A watch that OTAs to a
+#      build made against this file keeps whatever table it was flashed with
+#      and runs happily on the old layout — so a fleet can end up on one
+#      firmware version with two different layouts. Nothing breaks; the watch
+#      just has the storage its table says, not the one this file says.
+#
+#   2. MOVING spiffs REFORMATS IT. The filesystem is found by partition label
+#      at whatever offset the table gives, so a new offset means LittleFS
+#      mounts nothing and Vfs::begin's format-on-fail rebuilds it empty. Seeded
+#      apps return by themselves (Vfs::seedApps sees an empty /apps, clears the
+#      seed-state hashes and re-seeds); store installs and anything made
+#      through the dev server are gone. Back those up first.
+#
+#   nvs keeps its stock offset (0x9000) and size (0x5000) and does NOT move, so
+#   WiFi credentials, backlight, timezone, the BLE flag and app storage survive
+#   in principle. In practice esptool erases the regions it writes and the
+#   IDE's "Erase All Flash Before Sketch Upload" defaults vary, so assume they
+#   reset and plan to re-enter them once over USB.
+#
+# SIZING
+#   app0/app1 are 3MB each, down from 6MB on 2026-09-16. The binary is ~1.7MB,
+#   so 6MB was using 28% of a slot and parking 8.6MB of flash where nothing
+#   could reach it. 3MB still leaves ~1.3MB of headroom — 77% growth — and
+#   hands the difference to the filesystem, which is what actually runs short:
+#   spiffs went 3.875MB -> 9.875MB.
+#
+#   If the binary ever presses against 3MB, the first lever is NOT resizing
+#   again (that costs another wipe). It is the seeded apps, which cost firmware
+#   bytes AND app slots. That lever has already been pulled once: SeededApps.h
+#   compiled ~209KB of Lua, 188KB of it spritetest alone, until the demo apps
+#   moved to lua-test-apps/ on 2026-09-16. It now carries ~7KB (apptemplate),
+#   and the dev server is how those apps reach a watch instead.
+#
+#   Both slots MUST be the same size: a build that fits app0 but not app1 would
+#   install on alternating attempts and be maddening to diagnose.
+#
+#   App partitions must start on a 0x10000 boundary. 0x10000 and 0x310000 both
+#   are. If you resize anything, re-check that or the bootloader won't map it.
+#
+#   Nothing in the firmware hardcodes the slot size. Ota.h sizes its write with
+#   Update.begin(), which asks esp_ota_get_next_update_partition() at runtime,
+#   and the About screen reads esp_ota_get_running_partition()->size — so both
+#   are correct on whichever table the watch was actually flashed with.
+#
+#   coredump is 64KB at the very top. It costs nothing and means a panic in a
+#   third-party app leaves a backtrace you can pull with esp_coredump_info
+#   instead of a serial log you didn't happen to be watching.
+#
+# ARITHMETIC (must total exactly 0x1000000 = 16MB)
+#   0x9000   + 0x5000   = 0xE000     nvs ends
+#   0xE000   + 0x2000   = 0x10000    otadata ends
+#   0x10000  + 0x300000 = 0x310000   app0 ends      (3 MB)
+#   0x310000 + 0x300000 = 0x610000   app1 ends      (3 MB)
+#   0x610000 + 0x9E0000 = 0xFF0000   spiffs ends    (9.875 MB)
+#   0xFF0000 + 0x10000  = 0x1000000  coredump ends = 16MB exactly
+# ---------------------------------------------------------------------------
+# Name,     Type, SubType,  Offset,   Size,     Flags
+nvs,        data, nvs,      0x9000,   0x5000,
+otadata,    data, ota,      0xE000,   0x2000,
+app0,       app,  ota_0,    0x10000,  0x300000,
+app1,       app,  ota_1,    0x310000, 0x300000,
+spiffs,     data, spiffs,   0x610000, 0x9E0000,
+coredump,   data, coredump, 0xFF0000, 0x10000,

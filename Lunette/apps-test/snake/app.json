@@ -1,0 +1,11 @@
+{
+  "id": "snake",
+  "name": "Snake",
+  "class": "SnakeApp",
+  "header": "AppSnake.h",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Snake, with a persistent high score",
+  "needs": ["buzzer"],
+  "hidden": false
+}

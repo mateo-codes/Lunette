@@ -1,0 +1,9 @@
+{
+  "id": "spritedemo",
+  "name": "Sprite Demo",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Animated sprite reference app",
+  "needs": [],
+  "test": true
+}

@@ -1,0 +1,11 @@
+{
+  "id": "alarm",
+  "name": "Alarms",
+  "class": "AlarmApp",
+  "header": "AppAlarm.h",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Alarms: repeat by weekday, snooze, and alarms set by apps",
+  "needs": ["alarms", "clock"],
+  "hidden": false
+}

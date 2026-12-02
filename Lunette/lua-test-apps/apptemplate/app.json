@@ -1,0 +1,9 @@
+{
+  "id": "apptemplate",
+  "name": "App Template",
+  "version": "1.0.0",
+  "author": "your-name",
+  "description": "Copy this folder to start a new app",
+  "needs": [],
+  "test": true
+}

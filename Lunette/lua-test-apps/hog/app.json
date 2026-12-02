@@ -1,0 +1,9 @@
+{
+  "id": "hog",
+  "name": "Hog",
+  "version": "1.0.0",
+  "author": "mateo-codes",
+  "description": "Memory bomb - should hit the cap",
+  "needs": [],
+  "test": true
+}
